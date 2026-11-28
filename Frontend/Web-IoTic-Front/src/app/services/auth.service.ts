@@ -1,5 +1,5 @@
 import { Injectable, Injector, runInInjectionContext, Inject, PLATFORM_ID, Optional } from '@angular/core';
-import { Auth, signInWithEmailAndPassword, signOut, User, authState, getIdTokenResult } from '@angular/fire/auth';
+import { Auth, signInWithEmailAndPassword, signOut, User, authState, getIdTokenResult, setPersistence, browserLocalPersistence, sendPasswordResetEmail } from '@angular/fire/auth';
 import { Observable, BehaviorSubject, firstValueFrom, from, EMPTY, timeout } from 'rxjs';
 import { filter, map, switchMap } from 'rxjs/operators';
 import {Firestore, doc, collection,  setDoc} from '@angular/fire/firestore';
@@ -26,9 +26,52 @@ export class AuthService {
   ) {
     // Solo inicializar Firebase en el navegador
     if (isPlatformBrowser(this.platformId) && this.afAuth) {
-      authState(this.afAuth).subscribe(async (user) => {
-        this.currentUserSubject.next(user);
-      });
+      // Configurar persistencia de sesión ANTES de suscribirse a authState
+      // Esto asegura que Firebase Auth use localStorage para restaurar sesiones
+      setPersistence(this.afAuth, browserLocalPersistence)
+        .then(() => {
+          console.log(' Persistencia de Firebase Auth configurada correctamente');
+          
+          // Después de configurar persistencia, suscribirse a cambios en el estado de autenticación
+          authState(this.afAuth).subscribe(async (user) => {
+            console.log('Estado de autenticación cambiado:', user ? 'Usuario encontrado' : 'Sin usuario');
+            this.currentUserSubject.next(user);
+            
+            // Si hay un usuario, restaurar el token en cache
+            if (user) {
+              try {
+                console.log('🔑 Restaurando token para usuario:', user.email);
+                // Obtener token fresco para actualizar el cache
+                await this.getToken();
+                console.log('Token restaurado correctamente');
+              } catch (error) {
+                console.error('Error al restaurar token después de recargar:', error);
+              }
+            } else {
+              // Si no hay usuario, limpiar cache
+              console.log('🧹 Limpiando cache de token (sin usuario)');
+              this.clearTokenCache();
+            }
+          });
+        })
+        .catch(error => {
+          console.error('Error configurando persistencia de Firebase Auth:', error);
+          
+          // Aún así, suscribirse a authState aunque falle la configuración de persistencia
+          authState(this.afAuth).subscribe(async (user) => {
+            this.currentUserSubject.next(user);
+            
+            if (user) {
+              try {
+                await this.getToken();
+              } catch (error) {
+                console.error('Error al restaurar token después de recargar:', error);
+              }
+            } else {
+              this.clearTokenCache();
+            }
+          });
+        });
     }
   }
   /**
@@ -50,6 +93,10 @@ export class AuthService {
           timeout(5000)
         )
       );
+
+      // Después del login exitoso, obtener y cachear el token
+      // Esto asegura que la sesión persista al recargar
+      await this.getToken();
     });
   }
 
@@ -244,6 +291,15 @@ export class AuthService {
     }
     
     this.clearTokenCache();
+    
+    // Limpiar cualquier dato de sesión almacenado
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.clear();
+    }
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem('token');
+    }
+    
     return signOut(this.afAuth);
   }
   /**
@@ -285,6 +341,26 @@ export class AuthService {
     console.log('--- Observable Estado ---');
     console.log('CurrentUserSubject value:', this.currentUserSubject.value ? 'Sí' : 'No');
     console.log('=== END DEBUG ===');
+  }
+
+  /**
+   * Sends a password reset email to the provided email address.
+   * @param email The email address of the user requesting a password reset.
+   * @returns A promise that resolves when the email is sent successfully.
+   */
+  resetPassword(email: string): Promise<void> {
+    if (!this.afAuth) {
+      return Promise.reject('Firebase Auth is not initialized.');
+    }
+
+    return sendPasswordResetEmail(this.afAuth, email)
+      .then(() => {
+        console.log('Password reset email sent successfully to:', email);
+      })
+      .catch((error) => {
+        console.error('Error sending password reset email:', error);
+        throw error;
+      });
   }
 
 }

@@ -5,6 +5,8 @@ import { LoanPeticion } from '../../../../models/Peticion/LoanPeticion';
 import { LoanDTO } from '../../../../models/DTO/LoanDTO';
 import { CommonModule } from '@angular/common';
 import { fechaFuturaValidator } from '../../../../validators/fecha-futura-vaidators';
+import { cedulaValidator } from '../../../../validators/cedula-validator';
+import { telefonoValidator } from '../../../../validators/telefono-validator';
 import { timeEnd } from 'node:console';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
@@ -32,7 +34,7 @@ export class FormPersonLoan implements OnInit {
     private router: Router,
     private fb: FormBuilder,) { } 
   ngOnChanges() {
-    console.log("📥 idItem recibido:", this.idItem);
+    
   }
 
   ngOnInit(): void {
@@ -52,10 +54,10 @@ export class FormPersonLoan implements OnInit {
     return;
   }
 
-  this.isLoading = true;
+  
   const formData = this.loanForm.getRawValue();
 
-  // 🔥 Convertir fecha a ISO con zona horaria
+
   if (formData.fecha_limite) {
     formData.fecha_limite = new Date(formData.fecha_limite + "T00:00:00Z").toISOString();
   }
@@ -65,7 +67,6 @@ export class FormPersonLoan implements OnInit {
     item_id: this.idItem!
   };
 
-  console.log('🚀 Enviando datos del préstamo:', loanData);
   this.loanService.createLoan(loanData).subscribe({
     next: (response: LoanDTO) => {
      Swal.fire({
@@ -83,13 +84,14 @@ export class FormPersonLoan implements OnInit {
     },
     error: (error: unknown) => {
       console.error('❌ Error completo:', error);
+      this.resetForm();
       Swal.fire({
         icon: 'error',
         title: 'Error al crear el préstamo',
-        text: 'Ha ocurrido un error al intentar crear el préstamo. Por favor, inténtalo de nuevo más tarde.',
+        text: `Ha ocurrido un error Por favor, intenta nuevamente.`,
         buttonsStyling: true,
         customClass: {
-          confirmButton: 'btn btn-danger'
+          confirmButton: 'btn'
         } 
         
       });
@@ -106,8 +108,8 @@ initializeForm() {
     this.loanForm = this.fb.group({
       nombre_persona: ['', [Validators.required, Validators.minLength(3)]],
       item_id: [this.idItem],
-      cedula: ['', [Validators.required, Validators.pattern(/^\d{6,10}$/)]],
-      telefono: ['', [ Validators.pattern(/^\d{10}$/), Validators.required]],
+      cedula: ['', [Validators.required, cedulaValidator]],
+      telefono: ['', [Validators.required, telefonoValidator]],
       correo: ['', [Validators.email, Validators.required]],
       direccion: ['', Validators.required],
       fecha_limite: ['', [Validators.required]],

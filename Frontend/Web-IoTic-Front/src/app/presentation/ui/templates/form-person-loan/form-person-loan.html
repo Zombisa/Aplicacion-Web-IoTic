@@ -24,7 +24,7 @@
 
             <div class="mb-3 input-container">
 
-                <input type="text"
+                <input type="number"
                 id="cedula"
                 formControlName="cedula"
                 class=" input-line"
@@ -35,12 +35,13 @@
                 Cedula<span class="text-danger">*</span>
                 </label>
                 <div class="invalid-feedback" *ngIf="loanForm.get('cedula')?.invalid && loanForm.get('cedula')?.touched">
-                La cédula es obligatoria (debe ser de 10 caracteres)
+                  <small *ngIf="loanForm.get('cedula')?.hasError('required')">La cédula es obligatoria.</small>
+                  <small *ngIf="loanForm.get('cedula')?.hasError('invalidCedula')">Formato esperado: Solo números, entre 6 y 10 dígitos</small>
                 </div>
             </div>
 
             <div class="mb-4 input-container" >
-                <input type="text"
+                <input type="number"
                 id="telefono"
                 formControlName="telefono"
                 class="input-line"
@@ -52,7 +53,8 @@
                 Teléfono<span class="text-danger">*</span>
                 </label>
                 <div class="invalid-feedback" *ngIf="loanForm.get('telefono')?.invalid && loanForm.get('telefono')?.touched">
-                El teléfono es obligatorio (debe ser de 10 caracteres)
+                  <small *ngIf="loanForm.get('telefono')?.hasError('required')">El teléfono es obligatorio.</small>
+                  <small *ngIf="loanForm.get('telefono')?.hasError('invalidTelefono')">Formato esperado: Solo números, exactamente 10 dígitos</small>
                 </div>  
             </div>
 
@@ -69,7 +71,8 @@
                 </label>
 
                 <div class="invalid-feedback" *ngIf="loanForm.get('correo')?.invalid && loanForm.get('correo')?.touched">
-                El correo electrónico es obligatorio y debe tener un formato válido
+                  <small *ngIf="loanForm.get('correo')?.hasError('required')">El correo electrónico es obligatorio.</small>
+                  <small *ngIf="loanForm.get('correo')?.hasError('email')">Formato esperado: ejemplo@dominio.com</small>
                 </div>  
             </div>
 
@@ -107,9 +110,8 @@
                 <!-- Botones -->
         <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 section-buttons" *ngIf="!showSuccess" >
             <button type="button" class="btn-outline-secondary" (click)="resetForm()">Limpiar</button>
-            <button type="submit" class="btn-primary" [disabled]="loanForm.invalid || isLoading">
-                <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2"></span>
-                {{ isLoading ? 'Guardando...' : 'Prestar' }}
+            <button type="submit" class="btn-primary" [disabled]="loanForm.invalid ">
+                Prestar
             </button>
         </div>
 

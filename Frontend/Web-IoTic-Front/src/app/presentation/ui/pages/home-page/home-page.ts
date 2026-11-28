@@ -74,7 +74,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       next: (publications) => {
         this.latestPublications = publications;
         this.loadingService.hide();
-        console.log('Últimas publicaciones cargadas:', publications);
       },
       error: (error) => {
         console.error('Error al cargar últimas publicaciones:', error);
@@ -89,7 +88,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   loadRegistroFotograficoHome(): void {
   this.registroFotograficoService.getAll().subscribe({
     next: (registros) => {
-      console.log('Registros fotográficos cargados:', registros);
       
       // Puedes limitar cuántas fotos muestras en el home
       this.registrosFotograficosHome = registros;
@@ -97,8 +95,6 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       // Tomar las últimas 5 fotos (ordenadas por id desc) para el banner principal
       const ordenadas = [...registros].sort((a, b) => (b.id || 0) - (a.id || 0));
       this.heroFotos = ordenadas.slice(0, 5);
-      console.log('Hero fotos:', this.heroFotos);
-      console.log('Primera foto:', this.heroFotos[0]);
 
       // Iniciar el cambio aleatorio de fotos cada 4 segundos
       this.startHeroPhotoRotation();
@@ -151,7 +147,9 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Navega a la página de visualización de una publicación
    */
-  navigateToPublication(tipo: string, id: number): void {
+  navigateToPublication2(tipo: string, id: number): void {
+
+    console.log(`Navegando a publicación tipo: ${tipo}, id: ${id}`);
     const routeMap: Record<string, string> = {
       'libro': 'libros',
       'capitulo': 'capitulos',
@@ -163,7 +161,7 @@ export class HomePage implements OnInit, AfterViewInit, OnDestroy {
       'tutoria-en-marcha': 'tutorias_en_marcha',
       'trabajo-eventos': 'trabajo-eventos',
       'participacion-comites': 'participacion-comites',
-      'material-didactico': 'material-didactico', // Si no existe ruta, redirigir a lista
+      'material-didactico': 'material',
       'jurado': 'jurado',
       'proceso-tecnica': 'procesos'
     };
